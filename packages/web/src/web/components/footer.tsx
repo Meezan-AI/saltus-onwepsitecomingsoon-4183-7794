@@ -4,6 +4,8 @@ import { BrandWordmark } from "./brand-wordmark";
 import { useLang } from "../i18n";
 import { PHONE_TEL, PHONE_DISPLAY, EMAIL, WEBSITE, YOUTUBE_URL, FACEBOOK_URL } from "../lib/contact";
 
+export const POLICY_SLUGS = ["privacy", "terms", "shipping", "returns", "cancellation", "payment"] as const;
+
 export function Footer() {
   const { t } = useLang();
 
@@ -144,7 +146,17 @@ export function Footer() {
           </div>
         </div>
 
-        <p className="pt-8 text-center text-xs text-white/30">
+        <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 pt-8 text-xs text-[#B9C2D0]/70">
+          {POLICY_SLUGS.map((slug) => (
+            <li key={slug}>
+              <Link href={`/policies/${slug}`} className="inline-block py-1 transition-colors hover:text-[#FF6B00]">
+                {t.store.policies.items[slug]}
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <p className="pt-4 text-center text-xs text-white/30">
           © {new Date().getFullYear()} Saltus ONE. {t.footer.rights}
         </p>
       </div>

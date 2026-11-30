@@ -5,6 +5,7 @@ import { Nav } from "../components/nav";
 import { Footer } from "../components/footer";
 import { ProtectedRoute } from "../components/marketplace/protected-route";
 import { useLang } from "../i18n";
+import { WHATSAPP_URL } from "../lib/contact";
 
 function ConfirmationContent() {
   const { t } = useLang();
@@ -56,6 +57,14 @@ function ConfirmationContent() {
             </>
           )}
 
+          <a
+            href={WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-8 me-3 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            {t.store.checkout.contactToComplete}
+          </a>
           <Link
             href="/marketplace"
             className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#FF6B00] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#FF8A3D]"

@@ -190,6 +190,7 @@ function DetailContent({ id }: { id: number }) {
               <Textarea value={noteValue} onChange={(e) => setNotes(e.target.value)} rows={5} maxLength={5000} />
               <Button
                 size="sm"
+                className="rounded-full bg-[#FF6B00] text-white hover:bg-[#FF8A3D]"
                 disabled={saveNotes.isPending || notes === null}
                 onClick={() => saveNotes.mutate({ id, internalNotes: noteValue }, { onSuccess: () => setNotes(null) })}
               >

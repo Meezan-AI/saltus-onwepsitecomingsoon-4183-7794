@@ -32,6 +32,7 @@ const AdminLoginPage = lazy(() => import("./pages/admin-login"));
 const AdminDashboardPage = lazy(() => import("./pages/admin-dashboard"));
 const AdminOrdersPage = lazy(() => import("./pages/admin-orders"));
 const AdminOrderDetailPage = lazy(() => import("./pages/admin-order-detail"));
+const PolicyPage = lazy(() => import("./pages/policy"));
 const MarketplaceQuotePage = lazy(() => import("./pages/marketplace-quote"));
 const AdminQuoteRequestsPage = lazy(() => import("./pages/admin-quote-requests"));
 const AdminQuoteRequestDetailPage = lazy(() => import("./pages/admin-quote-request-detail"));
@@ -105,6 +106,7 @@ function App() {
             <Route path="/marketplace/rfq/:productSlug" component={MarketplaceRfqPage} />
             <Route path="/marketplace/plan" component={MarketplacePlanPage} />
             <Route path="/marketplace/quote" component={MarketplaceQuotePage} />
+            <Route path="/policies/:slug" component={PolicyPage} />
             <Route path="/q/:token" component={QuotePublicPage} />
             <Route path="/e/:token" component={EventPlanPublicPage} />
             <Route path="/account/login" component={AccountLoginPage} />

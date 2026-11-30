@@ -50,7 +50,7 @@ function QuoteRequestsContent() {
           placeholder="Search number, name, email, company…"
           className="w-72"
         />
-        <Button variant="outline" onClick={exportCsv} disabled={exporting} className="ml-auto">
+        <Button onClick={exportCsv} disabled={exporting} className="ms-auto rounded-full bg-[#FF6B00] text-white hover:bg-[#FF8A3D]">
           {exporting ? <Loader2 className="animate-spin" /> : <Download />} Export CSV
         </Button>
       </div>
