@@ -18,6 +18,7 @@ import {
   quoteReference,
   quoteShareUrl,
 } from "../../../services/quote";
+import { formatAmount } from "../../../services/money";
 
 const optional = (max: number) => z.string().trim().max(max).nullable().optional();
 
@@ -93,7 +94,7 @@ export const quotes = {
       const seed = {
         name: q.customerName,
         reference: q.reference,
-        total: (q.totalCents / 1000).toFixed(3),
+        total: formatAmount(q.totalCents),
         url: shareUrl,
         preparedByName: q.preparedByName,
         preparedByPhone: q.preparedByPhone,
@@ -158,7 +159,7 @@ export const quotes = {
       const q = presentQuote(row);
       const token = row.shareToken ?? newShareToken();
       if (!row.shareToken) await db.update(schema.quotes).set({ shareToken: token }).where(eq(schema.quotes.id, row.id));
-      const total = (q.totalCents / 1000).toFixed(3);
+      const total = formatAmount(q.totalCents);
       const ar = input.lang === "ar";
       const { html, text } = renderBrandedEmail({
         lang: input.lang,

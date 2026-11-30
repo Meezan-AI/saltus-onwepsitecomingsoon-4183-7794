@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { QUOTE_SITE_URL } from "./quote";
+import { formatAmount } from "./money";
 
 export const GROUP_KEYS = ["printed", "gifts", "venue", "services"] as const;
 export type GroupKey = (typeof GROUP_KEYS)[number];
@@ -61,7 +62,7 @@ export function planReference(id: number) {
 }
 
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const jod = (cents: number) => `${(cents / 1000).toFixed(3)} JOD`;
+const jod = (cents: number) => `${formatAmount(cents)} JOD`;
 
 const GROUP_LABEL: Record<GroupKey, string> = {
   printed: "Conference printing",
@@ -167,7 +168,7 @@ export function planMessage(
   lang: "ar" | "en",
   d: { name: string; reference: string; eventName: string | null; totalCents: number | null; unpricedCount: number; url: string },
 ) {
-  const total = d.totalCents != null ? (d.totalCents / 1000).toFixed(3) : null;
+  const total = d.totalCents != null ? formatAmount(d.totalCents) : null;
   if (lang === "ar") {
     return [
       `مرحباً ${d.name}،`,

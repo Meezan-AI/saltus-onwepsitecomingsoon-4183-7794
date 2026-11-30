@@ -1,7 +1,8 @@
-/** Marketplace prices are stored as integer cents/fils (e.g. 45000 = 45.000 JOD). */
+/** Amounts are stored as integer fils/cents (e.g. 45000 = 45.00). Shown with two decimals and thousands separators: 34,624.00. */
+export function formatAmount(cents: number): string {
+  return (cents / 1000).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 export function formatPriceCents(cents: number, currency = "JOD") {
-  const amount = cents / 1000;
-  // JOD conventionally shows 3 decimal places (fils).
-  const decimals = currency === "JOD" ? 3 : 2;
-  return `${amount.toFixed(decimals)} ${currency}`;
+  return `${formatAmount(cents)} ${currency}`;
 }

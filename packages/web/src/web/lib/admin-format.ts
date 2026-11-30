@@ -1,7 +1,8 @@
+import { formatAmount } from "./money";
 /** Money is stored in the smallest currency subunit (fils for JOD, 1000/dinar) across the whole schema. */
 export function formatCents(cents: number | null | undefined, currency = "JOD"): string {
   if (cents == null) return "—";
-  return `${(cents / 1000).toFixed(3)} ${currency}`;
+  return `${formatAmount(cents)} ${currency}`;
 }
 
 export function formatDate(value: string | number | Date | null | undefined): string {

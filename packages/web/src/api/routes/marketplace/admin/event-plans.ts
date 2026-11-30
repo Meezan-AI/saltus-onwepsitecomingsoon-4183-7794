@@ -9,6 +9,7 @@ import { renderBrandedEmail } from "../../../services/email-template";
 import { normalizePhone } from "../../../services/phone";
 import { newShareToken } from "../../../services/quote";
 import { GROUP_KEYS, PLAN_STATUSES, parseLines, parseSpecs, planMessage, planReference, planShareUrl, specGroupSchema } from "../../../services/event-plan";
+import { formatAmount } from "../../../services/money";
 
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 
@@ -159,7 +160,7 @@ export const eventPlans = {
       if (!row.shareToken) await db.update(schema.eventPlanRequests).set({ shareToken: token }).where(eq(schema.eventPlanRequests.id, row.id));
       const reference = planReference(row.id);
       const ar = input.lang === "ar";
-      const total = row.estimatedTotalCents != null ? `${(row.estimatedTotalCents / 1000).toFixed(3)} JOD` : null;
+      const total = row.estimatedTotalCents != null ? `${formatAmount(row.estimatedTotalCents)} JOD` : null;
       const { html, text } = renderBrandedEmail({
         lang: input.lang,
         preheader: ar ? `عرض السعر ${reference} من سالتوس ون` : `Your quotation ${reference} from Saltus ONE`,

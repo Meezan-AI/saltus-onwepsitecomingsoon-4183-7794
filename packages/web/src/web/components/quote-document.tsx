@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { ArrowLeft, Download, Loader2, Printer } from "lucide-react";
 import { downloadQuotePdf } from "../lib/quote-pdf";
 import { EMAIL, PHONE_DISPLAY, WEBSITE } from "../lib/contact";
+import { formatAmount } from "../lib/money";
 
 /** Fixed terms printed on every quotation. */
 export const QUOTE_TERMS = [
@@ -24,7 +25,7 @@ export function longDate(d: Date) {
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
 }
 
-const money = (cents: number) => (cents / 1000).toFixed(3);
+const money = formatAmount;
 
 export interface QuoteDocLine {
   name: string;
