@@ -58,6 +58,13 @@ const STATUS_VARIANTS: Record<string, BadgeVariant> = {
   awaiting_confirmation: "yellow",
   in_progress: "yellow",
   closed: "neutral",
+  under_review: "blue",
+  supplier_coordination: "yellow",
+  quote_preparation: "yellow",
+  quote_sent: "orange",
+  customer_approved: "green",
+  in_production: "blue",
+  ready_for_delivery: "orange",
 };
 
 export function statusVariant(status: string): BadgeVariant {

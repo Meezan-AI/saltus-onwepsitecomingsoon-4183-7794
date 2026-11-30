@@ -6,6 +6,7 @@ import { orders } from "./orders";
 import { products } from "./products";
 import { productOptions } from "./product-options";
 import { rfqs } from "./rfqs";
+import { quoteRequestsAdmin } from "./quote-requests";
 import { eventPlanItems, eventPlans } from "./event-plans";
 import { quotes } from "./quotes";
 import { suppliers } from "./suppliers";
@@ -20,6 +21,7 @@ export const admin = {
   categories,
   orders,
   rfqs,
+  quoteRequests: quoteRequestsAdmin,
   eventPlanItems,
   eventPlans,
   quotes,

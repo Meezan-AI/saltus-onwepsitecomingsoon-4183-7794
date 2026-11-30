@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link, useParams, useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Check, ImageOff, Loader2, Minus, Plus, FileText } from "lucide-react";
+import { Link, useParams, useLocation, useSearch } from "wouter";
+import { ArrowLeft, ArrowRight, Check, ImageOff, Loader2, Minus, Plus, FileText, MessageCircle, Phone, Mail, Play } from "lucide-react";
 import { Seo, SITE_URL } from "../components/seo";
 import { Nav } from "../components/nav";
 import { Footer } from "../components/footer";
@@ -9,12 +9,16 @@ import { useSession } from "../queries/account";
 import { useAddToCart } from "../queries/cart";
 import { formatPriceCents } from "../lib/money";
 import { useLang } from "../i18n";
+import { ProductCard } from "../components/marketplace/product-card";
+import { PHONE_DISPLAY, PHONE_TEL, EMAIL, WHATSAPP_URL } from "../lib/contact";
 
 export default function MarketplaceProductPage() {
   const { slug } = useParams<{ slug: string }>();
   const { t, lang, dir } = useLang();
   const [, navigate] = useLocation();
-  const query = useProduct(slug);
+  const search = useSearch();
+  const preview = new URLSearchParams(search).get("preview") === "1";
+  const query = useProduct(slug, preview);
   const [activeImage, setActiveImage] = useState(0);
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [qty, setQty] = useState(1);
@@ -70,7 +74,32 @@ export default function MarketplaceProductPage() {
 
   const redirectTarget = `/marketplace/product/${product.slug}`;
   const loginHref = `/account/login?redirect=${encodeURIComponent(redirectTarget)}`;
-  const rfqHref = `/marketplace/rfq/${product.slug}`;
+  const rfqHref = `/marketplace/quote?product=${encodeURIComponent(product.slug)}`;
+  const L = t.store.labels;
+  const P = t.store.product;
+  const isRental = product.fulfillmentType === "pickup_rental";
+  const quoteLabel = isRental ? L.requestRentalQuote : L.requestQuote;
+  const unavailable = product.stockStatus === "coming_soon" || product.stockStatus === "out_of_stock";
+  const canBuyDirect = product.allowDirectPurchase && !unavailable;
+  const showQuote = product.allowRfq || (product.allowDirectPurchase && unavailable) || (!product.allowDirectPurchase && !product.allowRfq);
+  const pick = (en?: string | null, ar?: string | null) => ((lang === "ar" ? ar || en : en || ar) ?? "").trim();
+  const shortDesc = pick(product.shortDescEn, product.shortDescAr);
+  const waHref = `${WHATSAPP_URL}?text=${encodeURIComponent(P.whatsappInquiry.replace("{name}", name))}`;
+  const startingPrice = product.startingPriceCents ?? minListPrice;
+  const detailRows: { label: string; value: string }[] = [
+    { label: P.stock, value: product.stockStatus ? (P.stockStatus as Record<string, string>)[product.stockStatus] ?? "" : "" },
+    { label: P.moq, value: product.moq ? String(product.moq) : "" },
+    { label: P.productionTime, value: pick(product.productionTimeEn, product.productionTimeAr) },
+    { label: P.deliveryTime, value: pick(product.deliveryTimeEn, product.deliveryTimeAr) },
+    { label: P.customization, value: product.isCustomizable ? P.customizable : "" },
+    { label: P.dimensions, value: product.dimensions ?? "" },
+    { label: P.weight, value: product.weight ?? "" },
+    { label: P.material, value: pick(product.materialEn, product.materialAr) },
+    { label: P.colors, value: pick(product.colorsEn, product.colorsAr) },
+    { label: P.sizes, value: pick(product.sizesEn, product.sizesAr) },
+  ].filter((r) => r.value);
+  const seoTitle = pick(product.seoTitleEn, product.seoTitleAr) || `${name} | Saltus ONE Marketplace`;
+  const seoDesc = pick(product.seoDescEn, product.seoDescAr) || (shortDesc || description || t.marketplace.desc);
 
   async function handleAddToCart() {
     if (!activeVariantId) return;
@@ -87,9 +116,10 @@ export default function MarketplaceProductPage() {
     <div className="min-h-[100svh] bg-[#0b1f3a]">
       <Seo
         path={`/marketplace/product/${product.slug}`}
+        noindex={preview}
         custom={{
-          title: `${name} | Saltus ONE Marketplace`,
-          desc: (description ?? t.marketplace.desc).slice(0, 300),
+          title: seoTitle,
+          desc: seoDesc.slice(0, 300),
           keywords: `${name}, ${t.marketplace.meta.keywords}`,
         }}
         jsonLd={{
@@ -100,16 +130,31 @@ export default function MarketplaceProductPage() {
           sku: product.sku,
           url: `${SITE_URL}/marketplace/product/${product.slug}`,
           image: images.map((img) => img.url),
+          brand: { "@type": "Brand", name: "Saltus ONE" },
           offers: product.variants.map((v) => ({
             "@type": "Offer",
             name: v.name,
             price: (v.salePriceCents / 1000).toFixed(3),
             priceCurrency: v.currency,
-            availability: "https://schema.org/InStock",
+            seller: { "@type": "Organization", name: "Saltus ONE" },
+            availability:
+              product.stockStatus === "out_of_stock"
+                ? "https://schema.org/OutOfStock"
+                : product.stockStatus === "coming_soon"
+                  ? "https://schema.org/PreOrder"
+                  : product.stockStatus === "made_to_order"
+                    ? "https://schema.org/MadeToOrder"
+                    : "https://schema.org/InStock",
           })),
         }}
       />
       <Nav />
+
+      {preview && (
+        <div className="fixed inset-x-0 top-20 z-30 bg-[#FF6B00] px-4 py-2 text-center text-xs font-semibold text-white">
+          {P.previewBanner}
+        </div>
+      )}
 
       <section className="bg-[#0b1f3a] pt-36 pb-24">
         <div className="mx-auto max-w-6xl px-6">
@@ -126,7 +171,7 @@ export default function MarketplaceProductPage() {
             <div>
               <div className="glass-card aspect-[4/3] w-full overflow-hidden rounded-2xl">
                 {images.length > 0 ? (
-                  <img src={images[activeImage]?.url} alt={name} className="h-full w-full object-cover" />
+                  <img src={images[activeImage]?.url} alt={images[activeImage]?.altText || name} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-white/20">
                     <ImageOff size={48} />
@@ -143,7 +188,7 @@ export default function MarketplaceProductPage() {
                         i === activeImage ? "border-[#FF6B00]" : "border-white/10"
                       }`}
                     >
-                      <img src={img.url} alt="" className="h-full w-full object-cover" />
+                      <img src={img.url} alt={`${name} ${i + 1}`} className="h-full w-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -153,6 +198,16 @@ export default function MarketplaceProductPage() {
             {/* Info */}
             <div>
               <div className="flex flex-wrap gap-1.5">
+                {product.status === "demo" && (
+                  <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#0b1f3a]">
+                    {L.demoProduct}
+                  </span>
+                )}
+                {product.stockStatus === "coming_soon" && (
+                  <span className="rounded-full bg-[#FF6B00] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                    {L.comingSoon}
+                  </span>
+                )}
                 {product.allowDirectPurchase && (
                   <span className="rounded-full bg-[#0b1f3a] border border-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
                     {t.marketplace.product.directPurchaseBadge}
@@ -186,6 +241,15 @@ export default function MarketplaceProductPage() {
                   )}
                 </p>
               )}
+
+              {minVariantPrice === null && startingPrice !== null && startingPrice !== undefined && (
+                <p className="mt-5 text-2xl font-bold text-[#FF8A3D]">
+                  <span className="text-sm font-medium text-[#B9C2D0]">{L.startingFrom} </span>
+                  {formatPriceCents(startingPrice, currency)}
+                </p>
+              )}
+
+              {shortDesc && <p className="mt-4 text-base text-white/80">{shortDesc}</p>}
 
               {description && (
                 <div className="mt-8">
@@ -231,7 +295,7 @@ export default function MarketplaceProductPage() {
 
               {/* Purchase / RFQ actions */}
               <div className="glass-card mt-10 space-y-5 rounded-2xl p-6">
-                {product.allowDirectPurchase && (
+                {canBuyDirect && (
                   <div>
                     {!session ? (
                       <div>
@@ -307,24 +371,99 @@ export default function MarketplaceProductPage() {
                   </div>
                 )}
 
-                {product.allowDirectPurchase && product.allowRfq && (
-                  <div className="h-px w-full bg-white/10" />
-                )}
+                {canBuyDirect && showQuote && <div className="h-px w-full bg-white/10" />}
 
-                {product.allowRfq && (
+                {showQuote && (
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-[#B9C2D0]">{t.marketplace.product.requestQuoteCta}</p>
+                    <p className="text-sm text-[#B9C2D0]">{L.handledBySaltus}</p>
                     <Link
                       href={rfqHref}
                       className="inline-flex flex-shrink-0 items-center gap-2 rounded-full border border-[#FF6B00] px-6 py-3 text-sm font-semibold text-[#FF6B00] transition-colors hover:bg-[#FF6B00]/10"
                     >
                       <FileText size={16} />
-                      {t.marketplace.product.requestQuoteCta}
+                      {quoteLabel}
                     </Link>
                   </div>
                 )}
+
+                <div className="h-px w-full bg-white/10" />
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                  >
+                    <MessageCircle size={14} />
+                    {L.whatsapp}
+                  </a>
+                  <a
+                    href={PHONE_TEL}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+                  >
+                    <Phone size={14} />
+                    <span dir="ltr">{PHONE_DISPLAY}</span>
+                  </a>
+                  <a
+                    href={`mailto:${EMAIL}`}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+                  >
+                    <Mail size={14} />
+                    {L.emailUs}
+                  </a>
+                </div>
+              </div>
+
+              {detailRows.length > 0 && (
+                <div className="mt-8">
+                  <h2 className="font-display text-sm font-bold uppercase tracking-wide text-white/80">{P.details}</h2>
+                  <dl className="glass-card mt-3 divide-y divide-white/10 rounded-2xl">
+                    {detailRows.map((r) => (
+                      <div key={r.label} className="flex flex-col gap-1 px-5 py-3 text-sm sm:flex-row sm:justify-between sm:gap-6">
+                        <dt className="text-[#B9C2D0]">{r.label}</dt>
+                        <dd className="font-medium text-white sm:text-end">{r.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+              {product.videoUrl && (
+                <a
+                  href={product.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#FF6B00] hover:text-[#FF8A3D]"
+                >
+                  <Play size={16} />
+                  {P.video}
+                </a>
+              )}
+            </div>
+          </div>
+
+          {product.related.length > 0 && (
+            <div className="mt-20">
+              <h2 className="font-display text-2xl font-extrabold text-white">{P.related}</h2>
+              <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {product.related.map((r) => (
+                  <ProductCard key={r.id} product={r} />
+                ))}
               </div>
             </div>
+          )}
+
+          <div className="mt-20">
+            <h2 className="font-display text-2xl font-extrabold text-white">{P.faqTitle}</h2>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              {P.faq.map((f) => (
+                <div key={f.q} className="glass-card rounded-2xl p-5">
+                  <h3 className="text-sm font-bold text-white">{f.q}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#B9C2D0]">{f.a}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-6 text-sm text-[#B9C2D0]">{L.supportMessage}</p>
           </div>
         </div>
       </section>

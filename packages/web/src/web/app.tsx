@@ -32,6 +32,9 @@ const AdminLoginPage = lazy(() => import("./pages/admin-login"));
 const AdminDashboardPage = lazy(() => import("./pages/admin-dashboard"));
 const AdminOrdersPage = lazy(() => import("./pages/admin-orders"));
 const AdminOrderDetailPage = lazy(() => import("./pages/admin-order-detail"));
+const MarketplaceQuotePage = lazy(() => import("./pages/marketplace-quote"));
+const AdminQuoteRequestsPage = lazy(() => import("./pages/admin-quote-requests"));
+const AdminQuoteRequestDetailPage = lazy(() => import("./pages/admin-quote-request-detail"));
 const AdminRfqsPage = lazy(() => import("./pages/admin-rfqs"));
 const AdminRfqDetailPage = lazy(() => import("./pages/admin-rfq-detail"));
 const QuotePublicPage = lazy(() => import("./pages/quote-public"));
@@ -101,6 +104,7 @@ function App() {
             <Route path="/marketplace/checkout/confirmation" component={MarketplaceCheckoutConfirmationPage} />
             <Route path="/marketplace/rfq/:productSlug" component={MarketplaceRfqPage} />
             <Route path="/marketplace/plan" component={MarketplacePlanPage} />
+            <Route path="/marketplace/quote" component={MarketplaceQuotePage} />
             <Route path="/q/:token" component={QuotePublicPage} />
             <Route path="/e/:token" component={EventPlanPublicPage} />
             <Route path="/account/login" component={AccountLoginPage} />
@@ -114,6 +118,8 @@ function App() {
             <Route path="/admin" component={AdminDashboardPage} />
             <Route path="/admin/orders" component={AdminOrdersPage} />
             <Route path="/admin/orders/:id" component={AdminOrderDetailPage} />
+            <Route path="/admin/quote-requests" component={AdminQuoteRequestsPage} />
+            <Route path="/admin/quote-requests/:id" component={AdminQuoteRequestDetailPage} />
             <Route path="/admin/rfqs" component={AdminRfqsPage} />
             <Route path="/admin/rfqs/:id" component={AdminRfqDetailPage} />
             <Route path="/admin/event-plans" component={AdminEventPlansPage} />

@@ -16,10 +16,10 @@ export function useProducts(input: { categorySlug?: string; q?: string; page?: n
   );
 }
 
-export function useProduct(slug: string | undefined) {
+export function useProduct(slug: string | undefined, preview = false) {
   return useQuery(
     orpc.catalog.products.get.queryOptions({
-      input: { slug: slug ?? "" },
+      input: { slug: slug ?? "", ...(preview ? { preview: true } : {}) },
       enabled: Boolean(slug),
       staleTime: 30_000,
       retry: false,

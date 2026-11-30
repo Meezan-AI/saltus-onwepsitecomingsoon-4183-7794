@@ -14,6 +14,7 @@ import { orders } from "./routes/marketplace/orders";
 import { publicEventPlan } from "./routes/marketplace/public-event-plan";
 import { publicQuote } from "./routes/marketplace/public-quote";
 import { rfq } from "./routes/marketplace/rfq";
+import { quoteRequests } from "./routes/marketplace/quote-requests";
 import { uploads } from "./routes/marketplace/uploads";
 
 // API features are oRPC procedures, one file per feature in ./routes/,
@@ -30,6 +31,7 @@ export const router = {
   cart,
   orders,
   rfq,
+  quoteRequests,
   eventPlan,
   publicQuote,
   publicEventPlan,

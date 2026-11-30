@@ -17,6 +17,7 @@ import {
   LogOut,
   Menu,
   X,
+  Inbox,
 } from "lucide-react";
 import { useMe, useMyPermissions } from "../../queries/account";
 import { signOut } from "../../lib/auth";
@@ -30,6 +31,7 @@ const NAV: { label: string; href: string; icon: typeof LayoutDashboard; permissi
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Orders", href: "/admin/orders", icon: ClipboardList, permission: "manage_orders" },
   { label: "Design Reviews", href: "/admin/design-reviews", icon: FileCheck2, permission: "manage_design_reviews" },
+  { label: "Quote Requests", href: "/admin/quote-requests", icon: Inbox, permission: "manage_rfqs" },
   { label: "RFQs", href: "/admin/rfqs", icon: FileSignature, permission: "manage_rfqs" },
   { label: "Event Plans", href: "/admin/event-plans", icon: CalendarCheck, permission: "manage_rfqs" },
   { label: "Quotes", href: "/admin/quotes", icon: FilePlus2, permission: "manage_rfqs" },
