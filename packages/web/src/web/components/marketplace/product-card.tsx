@@ -14,10 +14,13 @@ type ProductCardData = {
   currency: string;
   allowDirectPurchase: boolean;
   allowRfq: boolean;
+  status?: string;
+  stockStatus?: string | null;
 };
 
 export function ProductCard({ product }: { product: ProductCardData }) {
   const { lang, t } = useLang();
+  const L = t.store.labels;
   const name = lang === "ar" ? product.nameAr : product.nameEn;
 
   return (
@@ -38,6 +41,20 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             <ImageOff size={36} />
           </div>
         )}
+        {(product.status === "demo" || product.stockStatus === "coming_soon") && (
+          <div className="absolute bottom-3 left-3 flex flex-wrap gap-1.5">
+            {product.status === "demo" && (
+              <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#0b1f3a]">
+                {L.demoProduct}
+              </span>
+            )}
+            {product.stockStatus === "coming_soon" && (
+              <span className="rounded-full bg-[#FF6B00] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                {L.comingSoon}
+              </span>
+            )}
+          </div>
+        )}
         {(product.discountPercent ?? 0) > 0 && (
           <span className="absolute bottom-3 right-3 rounded-full bg-[#FF6B00] px-2.5 py-1 text-[11px] font-extrabold text-white shadow-lg">
             {t.marketplace.card.off.replace("{pct}", String(product.discountPercent))}
@@ -46,12 +63,12 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {product.allowDirectPurchase && (
             <span className="rounded-full bg-[#0b1f3a]/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur">
-              {t.marketplace.card.directPurchase}
+              {L.buyNow}
             </span>
           )}
           {product.allowRfq && (
             <span className="rounded-full bg-[#FF6B00]/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur">
-              {t.marketplace.card.requestQuote}
+              {L.requestQuote}
             </span>
           )}
         </div>
@@ -60,7 +77,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         <h3 className="font-display line-clamp-2 text-base font-bold text-white">{name}</h3>
         {product.minPriceCents !== null ? (
           <p className="text-sm text-[#B9C2D0]">
-            <span className="text-xs">{t.marketplace.card.startingFrom}</span>{" "}
+            <span className="text-xs">{L.startingFrom}</span>{" "}
             <span className="font-semibold text-[#FF8A3D]">
               {formatPriceCents(product.minSalePriceCents ?? product.minPriceCents, product.currency)}
             </span>
@@ -71,10 +88,10 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             )}
           </p>
         ) : (
-          <p className="text-sm text-[#B9C2D0]/70">{t.marketplace.card.requestQuote}</p>
+          <p className="text-sm text-[#B9C2D0]/70">{product.allowRfq ? L.customOrder : L.requestQuote}</p>
         )}
         <span className="mt-auto flex items-center gap-1.5 pt-2 text-xs font-semibold text-[#FF6B00] transition-colors group-hover:text-[#FF8A3D]">
-          {t.marketplace.card.viewDetails}
+          {L.viewDetails}
           <ArrowRight size={14} className="rtl:rotate-180" />
         </span>
       </div>

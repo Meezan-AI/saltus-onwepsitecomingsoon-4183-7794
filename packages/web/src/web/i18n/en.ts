@@ -1,4 +1,5 @@
 import { eventPlannerEn } from "./event-planner";
+import { storeEn } from "./store";
 import { insightsEn } from "./insights-en";
 import type { Content } from "./types";
 
@@ -1178,6 +1179,7 @@ export const en: Content = {
     notFound: "We couldn't find that order.",
   },
   eventPlanner: eventPlannerEn,
+  store: storeEn,
   rfqRequest: {
     meta: {
       title: "Request a Quote | Saltus ONE Marketplace",

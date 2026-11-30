@@ -1,11 +1,23 @@
 import { useMemo, useState } from "react";
-import { Link, useSearch } from "wouter";
-import { Search, X, Loader2, ChevronLeft, ChevronRight, CalendarCheck } from "lucide-react";
+import { useSearch } from "wouter";
+import { Search, X, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Seo } from "../components/seo";
 import { Nav } from "../components/nav";
 import { Footer } from "../components/footer";
 import { ProductCard } from "../components/marketplace/product-card";
 import { HeroSlider } from "../components/marketplace/hero-slider";
+import {
+  CatalogCtaSection,
+  CategoriesSection,
+  FeaturedProductsSection,
+  HowSection,
+  PlannerCtaSection,
+  ServicesSection,
+  StoreHero,
+  TrustSection,
+  WhatsAppCtaSection,
+  WhySection,
+} from "../components/marketplace/store-sections";
 import { useBanners, useCategories, useProducts } from "../queries/catalog";
 import { useLang } from "../i18n";
 
@@ -14,8 +26,17 @@ const inputClass =
 
 const PAGE_SIZE = 24;
 
+function SectionHeadInline({ title, desc }: { title: string; desc: string }) {
+  return (
+    <div className="mb-8">
+      <h2 className="font-display text-2xl font-extrabold text-white sm:text-3xl">{title}</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#B9C2D0] sm:text-base">{desc}</p>
+    </div>
+  );
+}
+
 export default function MarketplacePage() {
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const urlSearch = useSearch();
@@ -28,6 +49,9 @@ export default function MarketplacePage() {
   const bannersQuery = useBanners();
   const slides = bannersQuery.data ?? [];
   const productsQuery = useProducts({ categorySlug: category, q: query || undefined, page, pageSize: PAGE_SIZE });
+
+  const featuredQuery = useProducts({ pageSize: 4 });
+  const servicesQuery = useProducts({ categorySlug: "event-services", pageSize: 4 });
 
   const data = productsQuery.data;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
@@ -45,6 +69,21 @@ export default function MarketplacePage() {
     setQuery(search.trim());
   }
 
+  function scrollToProducts() {
+    requestAnimationFrame(() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
+  function selectCategory(slug: string) {
+    setCategory(slug);
+    setPage(1);
+    scrollToProducts();
+  }
+
+  function clearAndScroll() {
+    clearFilters();
+    scrollToProducts();
+  }
+
   function clearFilters() {
     setSearch("");
     setQuery("");
@@ -57,71 +96,50 @@ export default function MarketplacePage() {
       <Seo
         path="/marketplace"
         custom={{
-          title: t.marketplace.meta.title,
-          desc: t.marketplace.meta.desc,
-          keywords: t.marketplace.meta.keywords,
+          title: t.store.meta.title,
+          desc: t.store.meta.desc,
+          keywords: t.store.meta.keywords,
         }}
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "CollectionPage",
-          name: t.marketplace.title,
-          description: t.marketplace.desc,
+          name: t.store.meta.title,
+          description: t.store.meta.desc,
+          url: "https://saltus-one.com/marketplace",
+          isPartOf: { "@type": "WebSite", name: "Saltus ONE", url: "https://saltus-one.com" },
+          mainEntity: {
+            "@type": "ItemList",
+            itemListElement: (categoriesQuery.data ?? []).map((c, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: lang === "ar" ? c.nameAr : c.nameEn,
+            })),
+          },
         }}
       />
       <Nav />
 
-      {slides.length > 0 ? (
-        <section className="bg-[#060f1f] pt-28 pb-10 sm:pt-32">
+      <StoreHero hasSlides={slides.length > 0} />
+
+      {slides.length > 0 && (
+        <section className="bg-[#060f1f] pb-10">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <HeroSlider slides={slides} />
-            <div className="mx-auto mt-10 max-w-3xl text-center">
-              <span className="text-xs font-semibold uppercase tracking-[0.25em] text-[#FF6B00]">
-                {t.marketplace.eyebrow}
-              </span>
-              <h1 className="font-display mt-3 text-3xl font-extrabold text-white sm:text-4xl">
-                {t.marketplace.title}
-              </h1>
-              <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-[#B9C2D0]">{t.marketplace.desc}</p>
-            </div>
-          </div>
-        </section>
-      ) : (
-        <section className="relative overflow-hidden bg-[#060f1f] pt-40 pb-16">
-          <div className="absolute inset-0">
-            <img src="/images/hero-bg.png" alt="" className="h-full w-full object-cover opacity-25" />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#060f1f]/70 to-[#0b1f3a]" />
-          </div>
-          <div className="relative mx-auto max-w-4xl px-6 text-center">
-            <span className="text-xs font-semibold uppercase tracking-[0.25em] text-[#FF6B00]">
-              {t.marketplace.eyebrow}
-            </span>
-            <h1 className="font-display mt-4 text-4xl font-extrabold text-white sm:text-6xl">{t.marketplace.title}</h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-[#B9C2D0]">{t.marketplace.desc}</p>
           </div>
         </section>
       )}
 
-      <section className="bg-[#0b1f3a] py-16">
-        <div className="mx-auto max-w-7xl px-6">
-          {/* Conference & event planner entry */}
-          <div className="glass-card mb-10 flex flex-col gap-5 rounded-2xl border border-[#FF6B00]/40 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="flex items-start gap-4">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#FF6B00]/15 text-[#FF6B00]">
-                <CalendarCheck size={24} />
-              </span>
-              <div>
-                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#FF6B00]">{t.eventPlanner.cta.eyebrow}</span>
-                <h2 className="font-display mt-1 text-xl font-extrabold text-white">{t.eventPlanner.cta.title}</h2>
-                <p className="mt-1 max-w-xl text-sm leading-relaxed text-[#B9C2D0]">{t.eventPlanner.cta.desc}</p>
-              </div>
-            </div>
-            <Link
-              href="/marketplace/plan"
-              className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#FF6B00] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#FF8A3D]"
-            >
-              {t.eventPlanner.cta.button}
-            </Link>
-          </div>
+      <CategoriesSection categories={categoriesQuery.data ?? []} onSelect={selectCategory} />
+      <FeaturedProductsSection products={featuredQuery.data?.items ?? []} onViewAll={clearAndScroll} />
+      <PlannerCtaSection />
+      <ServicesSection
+        products={servicesQuery.data?.items ?? []}
+        category={categoriesQuery.data?.find((c) => c.slug === "event-services")}
+      />
+
+      <section className="bg-[#0b1f3a] pb-16" id="products">
+        <div className="mx-auto max-w-7xl px-5 sm:px-6">
+          <SectionHeadInline title={t.store.home.shopTitle} desc={t.store.home.shopDesc} />
 
           {/* Search */}
           <form onSubmit={submitSearch} className="flex gap-3">
@@ -238,6 +256,12 @@ export default function MarketplacePage() {
           )}
         </div>
       </section>
+
+      <WhySection />
+      <HowSection />
+      <TrustSection />
+      <CatalogCtaSection />
+      <WhatsAppCtaSection />
 
       <Footer />
     </div>

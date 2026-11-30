@@ -1,4 +1,5 @@
 import { eventPlannerAr } from "./event-planner";
+import { storeAr } from "./store";
 import { insightsAr } from "./insights-ar";
 import type { Content } from "./types";
 
@@ -1170,6 +1171,7 @@ export const ar: Content = {
     notFound: "تعذّر العثور على هذا الطلب.",
   },
   eventPlanner: eventPlannerAr,
+  store: storeAr,
   rfqRequest: {
     meta: {
       title: "طلب عرض سعر | متجر سالتوس ONE",

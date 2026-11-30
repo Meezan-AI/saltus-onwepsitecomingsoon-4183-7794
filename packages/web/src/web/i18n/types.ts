@@ -1,4 +1,5 @@
 import type { EventPlannerCopy } from "./event-planner";
+import type { StoreCopy } from "./store";
 export type ServiceItem = {
   slug: string;
   title: string;
@@ -594,6 +595,7 @@ export type Content = {
     notFound: string;
   };
   eventPlanner: EventPlannerCopy;
+  store: StoreCopy;
   rfqRequest: {
     meta: { title: string; desc: string; keywords: string };
     backToProduct: string;
