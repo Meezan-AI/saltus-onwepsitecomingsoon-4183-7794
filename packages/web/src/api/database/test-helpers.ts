@@ -63,6 +63,7 @@ export async function seedProduct(
       nameEn: overrides.nameEn ?? "Test Product",
       nameAr: overrides.nameAr ?? "منتج تجريبي",
       type: overrides.type ?? "other",
+      status: "published",
     })
     .returning();
   return row;

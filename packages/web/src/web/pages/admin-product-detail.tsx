@@ -15,7 +15,7 @@ import {
   useAddProductVariant,
   useRemoveProduct,
   useRemoveProductImage,
-  useSetProductActive,
+  useSetProductStatus,
   useUpdateProductVariant,
   useRemoveProductVariant,
   useUpdateProduct,
@@ -37,6 +37,7 @@ import {
 } from "../queries/admin-suppliers";
 import { formatCents, titleCase } from "../lib/admin-format";
 import { useMyPermissions } from "../queries/account";
+import { ProductMarketplaceDetails } from "../components/admin/product-marketplace-details";
 
 function ProductBasicInfo({ product, categories }: { product: NonNullable<ReturnType<typeof useAdminProduct>["data"]>; categories: ReturnType<typeof useAdminCategories>["data"] }) {
   const update = useUpdateProduct();
@@ -55,7 +56,8 @@ function ProductBasicInfo({ product, categories }: { product: NonNullable<Return
   const [discountEnds, setDiscountEnds] = useState(
     product.discountEndsAt ? new Date(product.discountEndsAt).toISOString().slice(0, 10) : "",
   );
-  const [isActive, setIsActive] = useState(product.isActive);
+  const [status, setStatus] = useState(product.status);
+  const [isOfficial, setIsOfficial] = useState(product.isOfficial);
   const [saved, setSaved] = useState(false);
   const discountNum = Math.min(100, Math.max(0, Math.round(Number(discount) || 0)));
 
@@ -145,12 +147,25 @@ function ProductBasicInfo({ product, categories }: { product: NonNullable<Return
             <Label>Discount ends (optional)</Label>
             <Input type="date" value={discountEnds} onChange={(e) => setDiscountEnds(e.target.value)} />
           </div>
+          <div className="flex items-end pb-1" />
+        </div>
+        <div className="grid gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-3">
+          <div>
+            <Label>Status</Label>
+            <Select value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="demo">Demo (public with a Demo badge)</option>
+              <option value="draft">Draft (hidden)</option>
+              <option value="published">Published</option>
+              <option value="archived">Archived (hidden)</option>
+            </Select>
+          </div>
           <div className="flex items-end pb-1">
             <label className="flex items-center gap-2 text-sm text-white/80">
-              <Checkbox checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
-              Active (visible in store)
+              <Checkbox checked={isOfficial} onChange={(e) => setIsOfficial(e.target.checked)} />
+              Official catalog product
             </label>
           </div>
+          <p className="self-end pb-1 text-xs text-white/45">Customers see Published products, and Demo products unless demo products are hidden on the Products page.</p>
         </div>
         {update.error && <p className="text-sm text-red-300">{update.error instanceof Error ? update.error.message : "Save failed"}</p>}
         {saved && !update.isPending && !update.error && <p className="text-sm text-emerald-300">Saved.</p>}
@@ -175,7 +190,8 @@ function ProductBasicInfo({ product, categories }: { product: NonNullable<Return
                 slug: slug.trim() || undefined,
                 discountPercent: discountNum,
                 discountEndsAt: discountEnds ? new Date(`${discountEnds}T23:59:59`).toISOString() : null,
-                isActive,
+                status: status as never,
+                isOfficial,
               },
               { onSuccess: () => setSaved(true) },
             );
@@ -444,9 +460,9 @@ function SuppliersSection({ productId }: { productId: number }) {
   );
 }
 
-function DangerZone({ product }: { product: { id: number; nameEn: string; isActive: boolean } }) {
+function DangerZone({ product }: { product: { id: number; nameEn: string; status: string } }) {
   const [, navigate] = useLocation();
-  const setActive = useSetProductActive();
+  const setStatus = useSetProductStatus();
   const remove = useRemoveProduct();
 
   return (
@@ -461,11 +477,11 @@ function DangerZone({ product }: { product: { id: number; nameEn: string; isActi
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            disabled={setActive.isPending}
-            onClick={() => setActive.mutate({ id: product.id, isActive: !product.isActive })}
+            disabled={setStatus.isPending}
+            onClick={() => setStatus.mutate({ id: product.id, status: product.status === "archived" ? "draft" : "archived" })}
             className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/5 disabled:opacity-50"
           >
-            {product.isActive ? "Archive product" : "Restore product"}
+            {product.status === "archived" ? "Restore product (as draft)" : "Archive product"}
           </button>
           <button
             type="button"
@@ -512,6 +528,7 @@ function ProductDetailContent({ id }: { id: number }) {
     <AdminLayout title={product.data.nameEn}>
       <div className="space-y-6">
         <ProductBasicInfo product={product.data} categories={categories.data} />
+        <ProductMarketplaceDetails key={`${product.data.id}-${String(product.data.updatedAt)}`} product={product.data} canSeeInternal={canSeeSuppliers} />
         <ImagesSection productId={id} images={product.data.images} />
         <VariantsSection productId={id} variants={product.data.variants} />
         <OptionsSection productId={id} />

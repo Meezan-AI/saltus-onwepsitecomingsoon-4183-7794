@@ -106,3 +106,25 @@ export function useRemoveProduct() {
     }),
   );
 }
+
+export function useSetProductStatus() {
+  const qc = useQueryClient();
+  return useMutation(
+    orpc.admin.products.setStatus.mutationOptions({
+      onSuccess: () => qc.invalidateQueries({ queryKey: orpc.admin.products.key() }),
+    }),
+  );
+}
+
+export function useStoreSettings() {
+  return useQuery(orpc.admin.products.settings.get.queryOptions());
+}
+
+export function useSetHideDemo() {
+  const qc = useQueryClient();
+  return useMutation(
+    orpc.admin.products.settings.setHideDemo.mutationOptions({
+      onSuccess: () => qc.invalidateQueries({ queryKey: orpc.admin.products.key() }),
+    }),
+  );
+}

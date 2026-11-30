@@ -5,6 +5,7 @@ import { authed } from "../../middleware/auth";
 import { db } from "../../database";
 import * as schema from "../../database/schema";
 import { activeDiscountPercent, applyDiscount } from "../../lib/pricing";
+import { getHideDemo, isProductPublic } from "../../services/store-visibility";
 
 export const designFileInput = z.object({
   s3Key: z.string().max(500),
@@ -77,7 +78,7 @@ export const cart = {
     .input(z.object({ productId: z.number(), variantId: z.number(), qty: z.number().int().min(1).default(1) }))
     .handler(async ({ context, input }) => {
       const [product] = await db.select().from(schema.products).where(eq(schema.products.id, input.productId));
-      if (!product || !product.isActive) throw new ORPCError("NOT_FOUND", { message: "Product not found" });
+      if (!product || !isProductPublic(product, await getHideDemo())) throw new ORPCError("NOT_FOUND", { message: "Product not found" });
       if (!product.allowDirectPurchase) {
         throw new ORPCError("BAD_REQUEST", { message: "This product is request-a-quote only" });
       }

@@ -8,6 +8,7 @@ import { recordOrderStatusChange } from "../../services/order-status-history";
 import { sendEmail } from "../../services/email";
 import { deskRouting } from "../../services/email-routing";
 import { normalizePhone } from "../../services/phone";
+import { getHideDemo, isProductPublic } from "../../services/store-visibility";
 
 function generateOrderNumber() {
   const date = new Date();
@@ -82,7 +83,7 @@ export const rfq = {
       }
 
       const [product] = await db.select().from(schema.products).where(eq(schema.products.id, input.productId));
-      if (!product || !product.isActive) throw new ORPCError("NOT_FOUND", { message: "Product not found" });
+      if (!product || !isProductPublic(product, await getHideDemo())) throw new ORPCError("NOT_FOUND", { message: "Product not found" });
       if (!product.allowRfq) throw new ORPCError("BAD_REQUEST", { message: "This product is direct-purchase only" });
 
       const { productId, variantId, qty, notes } = input;

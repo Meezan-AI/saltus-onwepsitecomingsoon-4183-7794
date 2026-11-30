@@ -43,6 +43,11 @@ export const categories = sqliteTable("categories", {
   slug: text("slug").notNull().unique(),
   parentId: integer("parent_id"),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** Short customer-facing blurb shown on the marketplace category cards. */
+  descriptionEn: text("description_en"),
+  descriptionAr: text("description_ar"),
+  /** Optional category image (S3 key). Falls back to a product photo from the category. */
+  imageKey: text("image_key"),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),
@@ -69,6 +74,95 @@ export const products = sqliteTable("products", {
   discountPercent: integer("discount_percent").notNull().default(0),
   /** Optional end of the discount; null = no expiry. */
   discountEndsAt: integer("discount_ends_at", { mode: "timestamp" }),
+  /** demo | draft | published | archived. Only demo (unless hidden in store settings) and published are public. */
+  status: text("status").notNull().default("draft"),
+  /** Marks a product as part of the official final catalog. */
+  isOfficial: integer("is_official", { mode: "boolean" }).notNull().default(false),
+  shortDescEn: text("short_desc_en"),
+  shortDescAr: text("short_desc_ar"),
+  videoUrl: text("video_url"),
+  /** Minimum order quantity. */
+  moq: integer("moq").notNull().default(1),
+  /** in_stock | made_to_order | limited | out_of_stock | coming_soon; null = not shown. */
+  stockStatus: text("stock_status"),
+  productionTimeEn: text("production_time_en"),
+  productionTimeAr: text("production_time_ar"),
+  deliveryTimeEn: text("delivery_time_en"),
+  deliveryTimeAr: text("delivery_time_ar"),
+  isCustomizable: integer("is_customizable", { mode: "boolean" }).notNull().default(false),
+  dimensions: text("dimensions"),
+  weight: text("weight"),
+  materialEn: text("material_en"),
+  materialAr: text("material_ar"),
+  colorsEn: text("colors_en"),
+  colorsAr: text("colors_ar"),
+  sizesEn: text("sizes_en"),
+  sizesAr: text("sizes_ar"),
+  /** Manual "starting from" price override; when null the lowest active variant price is used. */
+  startingPriceCents: integer("starting_price_cents"),
+  /** JSON array of product ids shown as related products; empty = same-category products. */
+  relatedProductIds: text("related_product_ids"),
+  seoTitleEn: text("seo_title_en"),
+  seoTitleAr: text("seo_title_ar"),
+  seoDescEn: text("seo_desc_en"),
+  seoDescAr: text("seo_desc_ar"),
+  /** INTERNAL — never returned by public routes (see PUBLIC_PRODUCT_COLUMNS in routes/marketplace/catalog.ts). */
+  internalNotes: text("internal_notes"),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date()),
+});
+
+/** Key/value store settings (e.g. whether demo products are hidden from the public store). */
+export const storeSettings = sqliteTable("store_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date()),
+});
+
+/**
+ * General quote requests from the marketplace (guest or signed in) — one form for
+ * any product, service or custom job. Handled by Saltus ONE only: the supplier
+ * assignment and internal notes are INTERNAL and never returned to customers.
+ */
+export const quoteRequests = sqliteTable("quote_requests", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  /** Public reference, e.g. QR-00007. */
+  requestNumber: text("request_number").notNull().unique(),
+  userId: text("user_id").references(() => user.id),
+  name: text("name").notNull(),
+  company: text("company"),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  whatsapp: text("whatsapp"),
+  productId: integer("product_id").references(() => products.id, { onDelete: "set null" }),
+  /** Product or service the customer asked for, as text (prefilled from the product). */
+  subject: text("subject").notNull(),
+  quantity: text("quantity"),
+  /** YYYY-MM-DD */
+  eventDate: text("event_date"),
+  deliveryLocation: text("delivery_location"),
+  /** YYYY-MM-DD */
+  requiredBy: text("required_by"),
+  customizationDetails: text("customization_details"),
+  notes: text("notes"),
+  /** JSON array of private S3 keys the customer uploaded. */
+  fileKeys: text("file_keys").notNull().default("[]"),
+  preferredLang: text("preferred_lang").notNull().default("en"),
+  consent: integer("consent", { mode: "boolean" }).notNull().default(false),
+  /** new | under_review | supplier_coordination | quote_preparation | quote_sent | customer_approved | in_production | ready_for_delivery | completed | cancelled */
+  status: text("status").notNull().default("new"),
+  /** INTERNAL */
+  internalNotes: text("internal_notes"),
+  /** INTERNAL — never exposed to the customer. */
+  assignedSupplierId: integer("assigned_supplier_id").references(() => suppliers.id, { onDelete: "set null" }),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .$defaultFn(() => new Date()),

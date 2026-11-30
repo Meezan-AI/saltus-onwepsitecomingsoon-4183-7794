@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { ImageOff, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, ImageOff, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { AdminLayout } from "../components/admin/admin-layout";
 import { AdminProtectedRoute } from "../components/admin/admin-protected-route";
 import { Badge } from "../components/ui/badge";
@@ -9,9 +9,12 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Select } from "../components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
-import { useAdminProducts, useCreateProduct, useRemoveProduct, useSetProductActive } from "../queries/admin-products";
+import { useAdminProducts, useCreateProduct, useRemoveProduct, useSetHideDemo, useSetProductStatus, useStoreSettings } from "../queries/admin-products";
 import { useAdminCategories } from "../queries/admin-categories";
 import { formatCents, titleCase } from "../lib/admin-format";
+
+const STATUS_LABEL: Record<string, string> = { demo: "Demo", draft: "Draft", published: "Published", archived: "Archived" };
+const STATUS_VARIANT: Record<string, "orange" | "neutral" | "green" | "blue"> = { demo: "orange", draft: "neutral", published: "green", archived: "blue" };
 
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "Something went wrong";
@@ -106,21 +109,25 @@ function CreateProductDialog({ onClose }: { onClose: () => void }) {
 function ProductsContent() {
   const products = useAdminProducts();
   const categories = useAdminCategories();
-  const setActive = useSetProductActive();
+  const setStatus = useSetProductStatus();
+  const settings = useStoreSettings();
+  const setHideDemo = useSetHideDemo();
   const remove = useRemoveProduct();
   const [creating, setCreating] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [notice, setNotice] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (products.data ?? []).filter((p) => {
       if (categoryFilter === "none" ? p.categoryId !== null : categoryFilter && String(p.categoryId) !== categoryFilter) return false;
+      if (statusFilter && p.status !== statusFilter) return false;
       if (q && !`${p.nameEn} ${p.nameAr} ${p.sku}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [products.data, categoryFilter, search]);
+  }, [products.data, categoryFilter, statusFilter, search]);
 
   function handleDelete(id: number, name: string) {
     if (!window.confirm(`Delete "${name}" permanently? This cannot be undone.`)) return;
@@ -149,6 +156,15 @@ function ProductsContent() {
             ))}
           </Select>
         </div>
+        <div className="w-40">
+          <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="">All statuses</option>
+            <option value="demo">Demo</option>
+            <option value="draft">Draft</option>
+            <option value="published">Published</option>
+            <option value="archived">Archived</option>
+          </Select>
+        </div>
         <button
           type="button"
           onClick={() => setCreating(true)}
@@ -157,6 +173,22 @@ function ProductsContent() {
           <Plus size={15} /> New Product
         </button>
       </div>
+
+      <label className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white/80">
+        <input
+          type="checkbox"
+          className="size-4 accent-[#FF6B00]"
+          checked={settings.data?.hideDemoProducts ?? false}
+          disabled={!settings.data || setHideDemo.isPending}
+          onChange={(e) => setHideDemo.mutate({ hide: e.target.checked })}
+        />
+        <span className="font-semibold">Hide demo products from the public store</span>
+        <span className="text-xs text-white/45">
+          {settings.data?.hideDemoProducts
+            ? "Customers only see Published products. Use Preview to check demo products."
+            : "Demo products are visible with a “Demo Product” badge."}
+        </span>
+      </label>
 
       {notice && (
         <p className={`mb-4 rounded-lg border px-3 py-2 text-sm ${notice.kind === "error" ? "border-red-400/30 bg-red-500/10 text-red-200" : "border-emerald-400/30 bg-emerald-500/10 text-emerald-200"}`}>
@@ -211,19 +243,33 @@ function ProductsContent() {
                     {p.activeDiscountPercent > 0 ? <Badge variant="orange">-{p.activeDiscountPercent}%</Badge> : <span className="text-white/30">—</span>}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={p.isActive ? "green" : "neutral"}>{p.isActive ? "Active" : "Archived"}</Badge>
+                    <Badge variant={STATUS_VARIANT[p.status] ?? "neutral"}>{STATUS_LABEL[p.status] ?? p.status}</Badge>
+                    {p.isOfficial && <span className="ms-2 text-[10px] uppercase tracking-wide text-white/40">Official</span>}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-3 whitespace-nowrap">
                       <Link href={`/admin/products/${p.id}`} className="flex items-center gap-1 text-xs font-semibold text-white/70 hover:text-white">
                         <Pencil size={13} /> Edit
                       </Link>
+                      <a
+                        href={`/marketplace/product/${p.slug}?preview=1`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1 text-xs font-semibold text-white/70 hover:text-white"
+                      >
+                        <ExternalLink size={13} /> Preview
+                      </a>
+                      {(p.status === "demo" || p.status === "draft") && (
+                        <button type="button" onClick={() => setStatus.mutate({ id: p.id, status: "published" })} className="text-xs font-semibold text-emerald-300/80 hover:text-emerald-300">
+                          Publish
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => setActive.mutate({ id: p.id, isActive: !p.isActive })}
+                        onClick={() => setStatus.mutate({ id: p.id, status: p.status === "archived" ? "draft" : "archived" })}
                         className="text-xs font-semibold text-white/50 hover:text-white"
                       >
-                        {p.isActive ? "Archive" : "Restore"}
+                        {p.status === "archived" ? "Restore" : "Archive"}
                       </button>
                       <button
                         type="button"

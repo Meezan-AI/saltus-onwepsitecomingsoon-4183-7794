@@ -6,6 +6,8 @@ import { db } from "../../../database";
 import * as schema from "../../../database/schema";
 import { publicUrl } from "../../../lib/s3";
 import { activeDiscountPercent } from "../../../lib/pricing";
+import { userHasPermission } from "../../../services/permissions";
+import { getHideDemo, isActiveForStatus, PRODUCT_STATUSES, setHideDemo } from "../../../services/store-visibility";
 
 const productInput = z.object({
   /** Optional on create: generated from the product type (e.g. PR-004) when omitted. */
@@ -25,7 +27,55 @@ const productInput = z.object({
   discountPercent: z.number().int().min(0).max(100).default(0),
   /** ISO date-time; null/omitted = the discount never expires. */
   discountEndsAt: z.string().datetime().nullable().optional(),
+  /** demo | draft | published | archived — `isActive` is kept in sync with it. */
+  status: z.enum(PRODUCT_STATUSES).default("draft"),
+  isOfficial: z.boolean().default(false),
+  shortDescEn: z.string().max(400).nullable().optional(),
+  shortDescAr: z.string().max(400).nullable().optional(),
+  videoUrl: z.string().url().max(500).nullable().optional().or(z.literal("")),
+  moq: z.number().int().min(1).max(1_000_000).default(1),
+  stockStatus: z.enum(["in_stock", "made_to_order", "limited", "out_of_stock", "coming_soon"]).nullable().optional(),
+  productionTimeEn: z.string().max(200).nullable().optional(),
+  productionTimeAr: z.string().max(200).nullable().optional(),
+  deliveryTimeEn: z.string().max(200).nullable().optional(),
+  deliveryTimeAr: z.string().max(200).nullable().optional(),
+  isCustomizable: z.boolean().default(false),
+  dimensions: z.string().max(200).nullable().optional(),
+  weight: z.string().max(100).nullable().optional(),
+  materialEn: z.string().max(300).nullable().optional(),
+  materialAr: z.string().max(300).nullable().optional(),
+  colorsEn: z.string().max(300).nullable().optional(),
+  colorsAr: z.string().max(300).nullable().optional(),
+  sizesEn: z.string().max(300).nullable().optional(),
+  sizesAr: z.string().max(300).nullable().optional(),
+  /** Manual "starting from" price in cents; null = use the lowest variant price. */
+  startingPriceCents: z.number().int().min(0).nullable().optional(),
+  /** Product ids; empty = same-category products. */
+  relatedProductIds: z.array(z.number().int()).max(12).optional(),
+  seoTitleEn: z.string().max(200).nullable().optional(),
+  seoTitleAr: z.string().max(200).nullable().optional(),
+  seoDescEn: z.string().max(400).nullable().optional(),
+  seoDescAr: z.string().max(400).nullable().optional(),
+  /** INTERNAL — only users holding `manage_suppliers` can read or write it. */
+  internalNotes: z.string().max(5000).nullable().optional(),
 });
+
+/** DB form of the validated input: JSON-encodes related ids and mirrors status onto isActive. */
+function toRow<T extends { relatedProductIds?: number[]; status?: string; videoUrl?: string | null }>(input: T) {
+  const { relatedProductIds, ...rest } = input;
+  return {
+    ...rest,
+    ...(relatedProductIds !== undefined ? { relatedProductIds: JSON.stringify(relatedProductIds) } : {}),
+    ...(input.videoUrl === "" ? { videoUrl: null } : {}),
+    ...(input.status !== undefined ? { isActive: isActiveForStatus(input.status) } : {}),
+  };
+}
+
+/** Internal notes only go to people allowed to see supplier-side information. */
+async function stripInternal<T extends { internalNotes?: string | null }>(userId: string, row: T): Promise<T> {
+  if (await userHasPermission(userId, "manage_suppliers")) return row;
+  return { ...row, internalNotes: null };
+}
 
 const SKU_PREFIX: Record<string, string> = { equipment: "EQ", printing: "PR", gift: "GF", service: "SV", other: "OT" };
 
@@ -87,7 +137,8 @@ const variantInput = z.object({
  */
 export const products = {
   /** Catalog table: each product with a small cover photo, price range, discount and category. */
-  list: adminOnly.handler(async () => {
+  list: adminOnly.handler(async ({ context }) => {
+    const canSeeInternal = await userHasPermission(context.user.id, "manage_suppliers");
     const [rows, images, variants, categories] = await Promise.all([
       db.select().from(schema.products).orderBy(desc(schema.products.id)),
       db.select().from(schema.productImages).orderBy(asc(schema.productImages.sortOrder), asc(schema.productImages.id)),
@@ -99,6 +150,7 @@ export const products = {
       const prices = variants.filter((v) => v.productId === p.id).map((v) => v.priceCents);
       return {
         ...p,
+        internalNotes: canSeeInternal ? p.internalNotes : null,
         coverImageUrl: cover ? publicUrl(cover.s3Key) : null,
         minPriceCents: prices.length ? Math.min(...prices) : null,
         activeDiscountPercent: activeDiscountPercent(p),
@@ -107,20 +159,22 @@ export const products = {
     });
   }),
 
-  get: adminOnly.input(z.object({ id: z.number() })).handler(async ({ input }) => {
+  get: adminOnly.input(z.object({ id: z.number() })).handler(async ({ input, context }) => {
     const [product] = await db.select().from(schema.products).where(eq(schema.products.id, input.id));
     if (!product) throw new ORPCError("NOT_FOUND");
     const [images, variants] = await Promise.all([
       db.select().from(schema.productImages).where(eq(schema.productImages.productId, input.id)).orderBy(asc(schema.productImages.sortOrder)),
       db.select().from(schema.productVariants).where(eq(schema.productVariants.productId, input.id)),
     ]);
-    return { ...product, images: images.map((img) => ({ ...img, url: publicUrl(img.s3Key) })), variants };
+    return { ...(await stripInternal(context.user.id, product)), images: images.map((img) => ({ ...img, url: publicUrl(img.s3Key) })), variants };
   }),
 
   create: requirePermission("manage_products")
     .input(productInput.extend({ sku: productInput.shape.sku.optional(), slug: productInput.shape.slug.optional() }))
-    .handler(async ({ input }) => {
-      const { discountEndsAt, ...rest } = input;
+    .handler(async ({ input, context }) => {
+      const { discountEndsAt, ...rest0 } = input;
+      const rest = toRow(rest0);
+      if (rest.internalNotes && !(await userHasPermission(context.user.id, "manage_suppliers"))) rest.internalNotes = null;
       try {
         const [product] = await db
           .insert(schema.products)
@@ -131,7 +185,7 @@ export const products = {
             discountEndsAt: discountEndsAt ? new Date(discountEndsAt) : null,
           })
           .returning();
-        return product;
+        return await stripInternal(context.user.id, product);
       } catch (err) {
         if (isUniqueViolation(err)) throw new ORPCError("CONFLICT", { message: "SKU or slug already exists" });
         throw err;
@@ -154,37 +208,71 @@ export const products = {
         .extend({ id: z.number(), categoryId: z.number().nullable().optional() }),
     )
     .handler(async ({ context, input }) => {
-      const { id, discountEndsAt, ...rest } = input;
+      const { id, discountEndsAt, ...rest0 } = input;
+      const rest = toRow(rest0);
       const hasFullAccess = context.permissions.includes("manage_products");
+      if (rest.internalNotes !== undefined && !(await userHasPermission(context.user.id, "manage_suppliers"))) {
+        delete rest.internalNotes;
+      }
       const fields: Record<string, unknown> = hasFullAccess
         ? { ...rest, ...(discountEndsAt !== undefined ? { discountEndsAt: discountEndsAt ? new Date(discountEndsAt) : null } : {}) }
         : Object.fromEntries(Object.entries(rest).filter(([key]) => (CONTENT_ONLY_FIELDS as readonly string[]).includes(key)));
       if (Object.keys(fields).length === 0) {
         const [existing] = await db.select().from(schema.products).where(eq(schema.products.id, id));
         if (!existing) throw new ORPCError("NOT_FOUND");
-        return existing;
+        return stripInternal(context.user.id, existing);
       }
       try {
         const [product] = await db.update(schema.products).set(fields).where(eq(schema.products.id, id)).returning();
         if (!product) throw new ORPCError("NOT_FOUND");
-        return product;
+        return stripInternal(context.user.id, product);
       } catch (err) {
         if (isUniqueViolation(err)) throw new ORPCError("CONFLICT", { message: "SKU or slug already exists" });
         throw err;
       }
     }),
 
-  /** Products already referenced by past orders are archived, never hard-deleted. */
-  setActive: requirePermission("manage_products")
-    .input(z.object({ id: z.number(), isActive: z.boolean() }))
+  /**
+   * Move a product through demo → draft → published → archived. Archiving keeps the
+   * product (and any order history) — it just disappears from the public store.
+   */
+  setStatus: requirePermission("manage_products")
+    .input(z.object({ id: z.number(), status: z.enum(PRODUCT_STATUSES) }))
     .handler(async ({ input }) => {
       const [product] = await db
         .update(schema.products)
-        .set({ isActive: input.isActive })
+        .set({ status: input.status, isActive: isActiveForStatus(input.status), ...(input.status === "published" ? { isOfficial: true } : {}) })
         .where(eq(schema.products.id, input.id))
         .returning();
       if (!product) throw new ORPCError("NOT_FOUND");
-      return product;
+      return { id: product.id, status: product.status, isActive: product.isActive, isOfficial: product.isOfficial };
+    }),
+
+  /** Store-wide switch: hide every demo product from customers (admins can still preview them). */
+  settings: {
+    get: adminOnly.handler(async () => ({ hideDemoProducts: await getHideDemo() })),
+    setHideDemo: requirePermission("manage_products")
+      .input(z.object({ hide: z.boolean() }))
+      .handler(async ({ input }) => {
+        await setHideDemo(input.hide);
+        return { hideDemoProducts: input.hide };
+      }),
+  },
+
+  /** Legacy archive toggle — kept for older callers; maps onto the status. */
+  setActive: requirePermission("manage_products")
+    .input(z.object({ id: z.number(), isActive: z.boolean() }))
+    .handler(async ({ input }) => {
+      const [current] = await db.select().from(schema.products).where(eq(schema.products.id, input.id));
+      if (!current) throw new ORPCError("NOT_FOUND");
+      const status = input.isActive ? (current.status === "archived" || current.status === "draft" ? "published" : current.status) : "archived";
+      const [product] = await db
+        .update(schema.products)
+        .set({ isActive: input.isActive, status })
+        .where(eq(schema.products.id, input.id))
+        .returning();
+      if (!product) throw new ORPCError("NOT_FOUND");
+      return { id: product.id, status: product.status, isActive: product.isActive };
     }),
 
   /**

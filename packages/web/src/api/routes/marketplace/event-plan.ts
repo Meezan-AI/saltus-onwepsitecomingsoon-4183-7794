@@ -8,6 +8,7 @@ import * as schema from "../../database/schema";
 import { publicUrl } from "../../lib/s3";
 import { activeDiscountPercent, applyDiscount } from "../../lib/pricing";
 import { priceLine, summarizeLines } from "../../lib/event-plan-pricing";
+import { getHideDemo, publicStatuses } from "../../services/store-visibility";
 import { sendEmail } from "../../services/email";
 import { deskRouting } from "../../services/email-routing";
 import { normalizePhone } from "../../services/phone";
@@ -55,6 +56,7 @@ const submitInput = z.object({
  */
 export const eventPlan = {
   catalog: base.handler(async () => {
+    const hideDemo = await getHideDemo();
     const items = await db
       .select()
       .from(schema.eventPlanItems)
@@ -64,7 +66,7 @@ export const eventPlan = {
     const productIds = [...new Set(items.flatMap((i) => (i.productId ? [i.productId] : [])))];
     const [products, variants, images] = productIds.length
       ? await Promise.all([
-          db.select().from(schema.products).where(and(inArray(schema.products.id, productIds), eq(schema.products.isActive, true))),
+          db.select().from(schema.products).where(and(inArray(schema.products.id, productIds), eq(schema.products.isActive, true), inArray(schema.products.status, publicStatuses(hideDemo)))),
           db
             .select()
             .from(schema.productVariants)

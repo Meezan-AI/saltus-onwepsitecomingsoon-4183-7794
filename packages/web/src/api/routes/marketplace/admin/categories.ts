@@ -11,6 +11,10 @@ const categoryInput = z.object({
   slug: z.string().min(1).max(160),
   parentId: z.number().optional(),
   sortOrder: z.number().int().default(0),
+  descriptionEn: z.string().max(400).nullable().optional(),
+  descriptionAr: z.string().max(400).nullable().optional(),
+  /** S3 key of a public image (from uploads.presignProductImage); null clears it. */
+  imageKey: z.string().max(300).nullable().optional(),
 });
 
 /** Category management — report section 4 (/admin/categories). */
