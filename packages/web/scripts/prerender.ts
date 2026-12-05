@@ -33,6 +33,7 @@ const STATIC_ROUTES = [
   "/about",
   "/contact",
   "/business-card",
+  "/card",
 ];
 
 const SERVICE_ROUTES = en.services.items.map((s) => `/services/${s.slug}`);

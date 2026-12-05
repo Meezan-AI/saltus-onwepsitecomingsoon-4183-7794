@@ -14,6 +14,7 @@ const InsightsPage = lazy(() => import("./pages/insights"));
 const InsightPage = lazy(() => import("./pages/insight"));
 const ServicePage = lazy(() => import("./pages/service"));
 const BusinessCardPage = lazy(() => import("./pages/business-card"));
+const CardPage = lazy(() => import("./pages/card"));
 const MarketplacePage = lazy(() => import("./pages/marketplace"));
 const MarketplaceProductPage = lazy(() => import("./pages/marketplace-product"));
 const MarketplaceCartPage = lazy(() => import("./pages/marketplace-cart"));
@@ -98,6 +99,7 @@ function App() {
             <Route path="/about" component={AboutPage} />
             <Route path="/contact" component={ContactPage} />
             <Route path="/business-card" component={BusinessCardPage} />
+            <Route path="/card" component={CardPage} />
             <Route path="/marketplace" component={MarketplacePage} />
             <Route path="/marketplace/product/:slug" component={MarketplaceProductPage} />
             <Route path="/marketplace/cart" component={MarketplaceCartPage} />
@@ -145,7 +147,7 @@ function App() {
         </Suspense>
         {/* Do not remove — off by default, activated by parent iframe via postMessage */}
         {import.meta.env.DEV && <AgentFeedback />}
-        <WhatsAppButton hideOn={["/business-card"]} />
+        <WhatsAppButton hideOn={["/business-card", "/card"]} />
         <BackToTop />
       </LanguageProvider>
     </Provider>
