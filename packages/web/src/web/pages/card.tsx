@@ -22,7 +22,7 @@ import { PHONE_TEL, PHONE_DISPLAY, WHATSAPP_URL, YOUTUBE_URL } from "../lib/cont
 
 const CARD_URL = `${SITE_URL}/card`;
 const VCF_URL = "/Basel-Obeidat-Saltus-ONE.vcf";
-const PERSONAL_EMAIL = "basel.obeidat@gmail.com";
+const PERSONAL_EMAIL = "basel@saltus-one.com";
 const LINKEDIN_URL = "https://www.linkedin.com/in/basel-obeidat-665b00307";
 const FACEBOOK_URL = "https://www.facebook.com/share/1ESzXCW2kB/";
 const CATALOG_URL = `${SITE_URL}/catalog/Saltus-ONE-Catalog-2026.pdf`;
