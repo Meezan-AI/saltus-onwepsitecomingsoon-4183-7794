@@ -7,6 +7,7 @@ import { Reveal } from "../components/reveal";
 import { InsightCard } from "../components/insights-teaser";
 import { LeadForm } from "../components/lead-form";
 import { Footer } from "../components/footer";
+import { ShareButtons } from "../components/share-buttons";
 import { useLang } from "../i18n";
 import NotFoundFallback from "./insights";
 
@@ -126,6 +127,8 @@ export default function InsightPage() {
   const post = t.insights.posts.find((p) => p.slug === slug);
   if (!post) return <NotFoundFallback />;
 
+  const shareUrl = `${SITE_URL}/insights/${post.slug}`;
+  const shareImage = `${SITE_URL}${post.cover}`;
   const related = t.insights.posts.filter((p) => p.slug !== post.slug).slice(0, 3);
   const dateLabel = new Date(post.date).toLocaleDateString(lang === "ar" ? "ar-JO-u-nu-latn" : "en-GB", {
     year: "numeric",
@@ -214,6 +217,7 @@ export default function InsightPage() {
               <span className="block text-xs text-white/45">{post.authorRole} · Saltus ONE</span>
             </span>
           </div>
+          <ShareButtons url={shareUrl} title={post.title} image={shareImage} className="mt-6" />
         </div>
       </section>
 
@@ -228,6 +232,12 @@ export default function InsightPage() {
           <div className="prose-saltus">
             <ArticleBody blocks={post.body} />
           </div>
+          <ShareButtons
+            url={shareUrl}
+            title={post.title}
+            image={shareImage}
+            className="mt-14 rounded-2xl border border-white/10 bg-white/[0.03] p-6"
+          />
         </div>
       </article>
 
