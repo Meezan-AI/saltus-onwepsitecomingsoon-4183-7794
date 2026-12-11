@@ -97,6 +97,8 @@ export function Seo({
   const image = `${SITE_URL}${shareCard(custom?.image)}`;
   const ogType = custom?.type ?? "website";
   const url = `${SITE_URL}${path}`;
+  // Arabic article shares carry ?lang=ar; og:url must match or scrapers redirect to the English URL.
+  const ogUrl = custom?.type === "article" && lang === "ar" ? `${url}?lang=ar` : url;
 
   useEffect(() => {
     document.title = title;
@@ -108,7 +110,7 @@ export function Seo({
     upsertMeta("property", "og:title", title);
     upsertMeta("property", "og:description", desc);
     upsertMeta("property", "og:type", ogType);
-    upsertMeta("property", "og:url", url);
+    upsertMeta("property", "og:url", ogUrl);
     upsertMeta("property", "og:locale", lang === "ar" ? "ar_JO" : "en_US");
     upsertMeta("property", "og:image", image);
     upsertMeta("property", "og:image:secure_url", image);
@@ -199,7 +201,7 @@ export function Seo({
     } else {
       document.getElementById("ld-page")?.remove();
     }
-  }, [title, desc, keywords, url, lang, t, jsonLd, image, ogType]);
+  }, [title, desc, keywords, url, ogUrl, lang, t, jsonLd, image, ogType]);
 
   return null;
 }

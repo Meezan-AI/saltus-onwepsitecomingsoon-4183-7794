@@ -39,11 +39,18 @@ const STATIC_ROUTES = [
 const SERVICE_ROUTES = en.services.items.map((s) => `/services/${s.slug}`);
 const INSIGHT_ROUTES = en.insights.posts.map((p) => `/insights/${p.slug}`);
 
-const ROUTES = [...STATIC_ROUTES, ...SERVICE_ROUTES, ...INSIGHT_ROUTES];
+// Arabic article snapshots: the ar/en toggle lives in localStorage, so a shared
+// link carries `?lang=ar` for crawlers (Facebook, LinkedIn, X, WhatsApp) to see
+// the Arabic title/description. Each one is its own manifest entry.
+const INSIGHT_AR_ROUTES = INSIGHT_ROUTES.map((r) => `${r}?lang=ar`);
+
+const ROUTES = [...STATIC_ROUTES, ...SERVICE_ROUTES, ...INSIGHT_ROUTES, ...INSIGHT_AR_ROUTES];
 
 function routeToFileName(route: string): string {
   if (route === "/") return "index.html";
-  return `${route.replace(/^\//, "").replace(/\//g, "__")}.html`;
+  const [path, query] = route.split("?");
+  const suffix = query === "lang=ar" ? ".ar" : "";
+  return `${path.replace(/^\//, "").replace(/\//g, "__")}${suffix}.html`;
 }
 
 /**
@@ -116,7 +123,10 @@ async function main() {
   const failures: Record<string, string[]> = {};
 
   try {
-    const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    // Fresh context per route: the app persists its language in localStorage, so
+    // a shared context would leak "ar" from an Arabic snapshot into later routes.
+    const newContext = async () => {
+      const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
     // The AnalyticsListener component (src/web/components/analytics-listener.tsx)
     // loads gtag.js and fires a real page_view on mount, same as a real visitor.
     // Block analytics network calls during this crawl so every `bun run build`
@@ -127,7 +137,10 @@ async function main() {
       /^https:\/\/(www\.googletagmanager\.com|www\.google-analytics\.com|analytics\.google\.com)\//,
       (route) => route.abort(),
     );
+      return context;
+    };
     for (const route of ROUTES) {
+      const context = await newContext();
       const page = await context.newPage();
       try {
         await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle", timeout: 30_000 });
@@ -156,6 +169,7 @@ async function main() {
         console.error(`[prerender] FAILED ${route}:`, err instanceof Error ? err.message : err);
       } finally {
         await page.close();
+        await context.close();
       }
     }
   } finally {

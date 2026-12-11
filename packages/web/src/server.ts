@@ -61,7 +61,8 @@ const server = Bun.serve({
 
     if (request.method === "GET" || request.method === "HEAD") {
       const route = normalizePathname(url.pathname);
-      const prerenderedFile = manifest[route];
+      const isAr = url.searchParams.get("lang") === "ar";
+      const prerenderedFile = (isAr && manifest[`${route}?lang=ar`]) || manifest[route];
       if (prerenderedFile) {
         const file = Bun.file(`${prerenderDir}/${prerenderedFile}`);
         if (await file.exists()) {

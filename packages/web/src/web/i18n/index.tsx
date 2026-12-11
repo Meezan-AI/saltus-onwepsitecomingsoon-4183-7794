@@ -20,6 +20,9 @@ const LangContext = createContext<LangContextValue | null>(null);
 
 function readInitialLang(): Lang {
   if (typeof window === "undefined") return "en";
+  // A shared link (`?lang=ar` / `?lang=en`) wins over the saved preference.
+  const fromUrl = new URLSearchParams(window.location.search).get("lang");
+  if (fromUrl === "ar" || fromUrl === "en") return fromUrl;
   const stored = window.localStorage.getItem(STORAGE_KEY);
   if (stored === "ar" || stored === "en") return stored;
   return "en";

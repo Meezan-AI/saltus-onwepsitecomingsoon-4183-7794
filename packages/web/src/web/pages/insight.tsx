@@ -127,7 +127,7 @@ export default function InsightPage() {
   const post = t.insights.posts.find((p) => p.slug === slug);
   if (!post) return <NotFoundFallback />;
 
-  const shareUrl = `${SITE_URL}/insights/${post.slug}`;
+  const shareUrl = `${SITE_URL}/insights/${post.slug}${lang === "ar" ? "?lang=ar" : ""}`;
   const shareImage = `${SITE_URL}${post.cover}`;
   const related = t.insights.posts.filter((p) => p.slug !== post.slug).slice(0, 3);
   const dateLabel = new Date(post.date).toLocaleDateString(lang === "ar" ? "ar-JO-u-nu-latn" : "en-GB", {
